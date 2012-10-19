@@ -1,1 +1,1 @@
-Welcome to the checkpoint wiki!
+The Pebbles Security Model is explained [here](https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model)
