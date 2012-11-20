@@ -15,7 +15,7 @@ The following components are used:
 
 ## Ruby
 
-Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector from Ruby 2.0 for more efficient memory usage (especially coupled with Unicorn preloading).
+Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector backported from Ruby 2.0 for more efficient memory usage (especially coupled with Unicorn preloading).
 
 Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem must be installed om the system:
 
