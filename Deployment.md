@@ -23,7 +23,7 @@ Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem m
 
 ## PostgreSQL
 
-Install and configure PostgreSQL as appropriate for your setup. Make sure to do some basic [performance tuning](http://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server) - in particular, examine the settings for `shared_mem`, `work_mem`, `effective_cache_size`, `effective_io_concurrency`, and `checkpoint_segments`.
+Install and configure PostgreSQL as appropriate for your environment. Make sure to do some basic [performance tuning](http://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server) - in particular, examine the settings for `shared_mem`, `work_mem`, `effective_cache_size`, `effective_io_concurrency`, and `checkpoint_segments`.
 
 PostgreSQL can run on the same server as the application, or on a dedicated server. For reliability it is recommended to use multiple database servers in a master/slave setup, although Checkpoint can currently only use a single server for queries (ie. it cannot spread its work load across multiple database servers).
 
@@ -63,7 +63,7 @@ Finally, verify that the user and database is set up correctly:
 
 ## Memcached
 
-Install and configure Memcached as appropriate for your setup. Make sure it uses a decent amount of memory by setting the -m option.
+Install and configure Memcached as appropriate for your environment. Make sure it uses a decent amount of memory by setting the -m option.
 
 Checkpoint uses [Dalli](https://github.com/mperham/dalli) as a Memcache client, which supports hashing of keys to multiple servers, and also handles server outages properly. This means that you can set up a cluster of Memcache servers to provide a larger cache space, and only lose part of the cache in case of server downtime.
 
