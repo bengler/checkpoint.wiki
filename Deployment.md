@@ -39,6 +39,7 @@ If the settings of `template1` are incorrect, the easiest way to fix it is to de
 $ /etc/init.d/postgresql stop
 $ rm -rf /var/lib/postgresql/9.2
 $ initdb --pgdata /var/lib/postgresql/9.2 --encoding utf8 --locale en_US.UTF-8
+$ /etc/init.d/postgresql start
 ```
 
 Once PostgreSQL is up and running, you need to create a user and database for Checkpoint:
