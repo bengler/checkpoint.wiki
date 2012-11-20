@@ -159,3 +159,60 @@ This process can be streamlined by configuring Unicorn to automatically send the
 With this in place, robust and graceful restarts of Unicorn can be performed simply by sending a `USR2` signal to the master:
 
     $ kill -s USR2 $(cat /var/run/unicorn/checkpoint.pid)
+
+## Nginx
+
+Nginx is used to proxy HTTP requests to the Unicorn socket, as well as serve any static assets. Install it and configure it as appropriate in your environment, then set up the following bare-bones configuration options to handle Checkpoint requests:
+
+    http {
+        upstream unicorn_checkpoint.domain.com {
+            server unix:/var/run/unicorn/checkpoint.sock fail_timeout=0;
+        }
+
+        server {
+            listen 8000;
+            server_name checkpoint.domain.com;
+            root /srv/checkpoint/public;
+
+            location / {
+                try_files $uri @unicorn;
+            }
+
+            location @unicorn {
+                proxy_set_header Host $http_host;
+                proxy_pass http://unicorn_checkpoint.domain.com;
+            }
+        }
+    }
+
+You should now be able to run HTTP requests against Checkpoint:
+
+    $ curl http://checkpoint.domain.com:8000/api/checkpoint/v1/identities/me
+    {}
+
+### Performance optimization
+
+Nginx performance optimization is a large topic, which we can't hope to cover here, but a few simple tricks will go a long way - try adding this to the http section of your Nginx config:
+
+    http {
+        # TCP socket options
+        tcp_nopush on;
+        tcp_nodelay on;
+
+        # GZIP compression
+        gzip on;
+        gzip_http_version 1.0;
+        gzip_comp_level 2;
+        gzip_min_length 1100;
+        gzip_proxied any;
+        gzip_static on;
+        gzip_types text/plain text/css text/xml application/xml
+            application/x-javascript text/javascript application/json;
+
+        # Don't buffer proxied responses
+        proxy_buffering off;
+
+        # Use larger request buffers, to avoid hitting disk
+        client_body_temp_path /tmp/nginx;
+        client_body_buffer_size 64k;
+    }
