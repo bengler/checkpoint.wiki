@@ -6,11 +6,16 @@ This document describes deploying/installing Checkpoint on a single server in su
 
 The following components are used:
 
+* [Ruby](http://www.ruby-lang.org/): the programming language that Checkpoint is written in
+* [PostgreSQL](http://www.postgresql.org/): database backend
+* [Memcached](http://memcached.org/): data cache
 * [Unicorn](http://unicorn.bogomips.org/): Ruby HTTP application server
 * [Nginx](http://nginx.org/): proxies requests to Unicorn, and serves static assets from the public/ directory
 * [HAProxy](http://haproxy.1wt.eu/): load-balances requests to multiple servers, and routes requests to the proper application
-* [PostgreSQL](http://www.postgresql.org/): database backend
-* [Memcached](http://memcached.org/): data cache
+
+## Ruby
+
+Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector from Ruby 2.0 for more efficient memory usage (especially coupled with Unicorn preloading).
 
 ## PostgreSQL
 
