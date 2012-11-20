@@ -15,9 +15,9 @@ The following components are used:
 
 ## Ruby
 
-Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector backported from Ruby 2.0 for more efficient memory usage (especially coupled with Unicorn preloading).
+Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector backported from Ruby 2.0 for more efficient memory usage (especially when coupled with Unicorn preloading).
 
-Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem must be installed om the system:
+Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem must be installed on the system:
 
     $ gem install bundler
 
@@ -83,3 +83,79 @@ When gems are installed with Bundler, you must make sure that you run any applic
 Finally, set up the database connection info in the file `config/database.yml` (see `config/database-example.yml` for an example), and create the basic database structure by running:
 
     $ RACK_ENV=production bundle exec rake db:migrate
+
+## Unicorn
+
+Unicorn is used to run the HTTP application itself. We will set it up to listen on a UNIX socket, and have Nginx proxy networks requests to the socket, for added performance (see next section for Nginx configuration).
+
+First, create a directory that Unicorn can store its files in:
+
+    $ mkdir /var/run/unicorn
+
+Then, set up a basic configuration for Unicorn in `config/unicorn.rb`, to get it up and running:
+
+    working_directory "/srv/checkpoint"
+    listen "/var/run/unicorn/checkpoint.sock"
+    pid "/var/run/unicorn/checkpoint.pid"
+    worker_processes 4
+    timeout 60
+
+You should now be able to start up the application:
+
+    $ RACK_ENV=production bundle exec unicorn -c config/unicorn.rb -E production
+
+And make sure it works by doing a simple API request in a separate shell:
+
+    $ echo "GET /api/checkpoint/v1/identities/me" | socat - UNIX-CONNECT:/var/run/unicorn/checkpoint.sock,crnl
+    {}
+
+To run it daemonized (in the background) add a -D switch:
+
+    $ RACK_ENV=production bundle exec unicorn -c config/unicorn.rb -E production -D
+
+### Application preloading
+
+Normally, Unicorn will load the application separately in each of its worker processes. Unfortunately, this takes a long time if you're starting many workers, and uses a lot of memory because each process has a separate memory space. It is more efficient to have Unicorn load the application *before* spawning workers, so it can take advantage of Linux' copy-on-write memory management (especially if your Ruby is patched with a copy-on-write friendly garbage collector, see the Ruby section for more info). This can dramatically improve (re)start times and memory usage.
+
+Enabling preloading is as easy as setting `preload_app true` in the Unicorn config. However, a side-effect of preloading (due to the semantics of the `fork()` system call in UNIX) is that the workers will inherit *and share* any open file handles from the master, including database connections. This causes the application to break in unexpected ways, as the workers try to communicate with the database on the same channel. To fix this, we need to close the connections before Unicorn forks its workers, and re-establish them separately in each worker. This is accomplished by adding the following code to the Unicorn config:
+
+    preload_app true
+
+    before_fork do |server, worker|
+        if defined?(ActiveRecord::Base) and ActiveRecord::Base.connected?
+            ActiveRecord::Base.connection.disconnect!
+        end
+        if defined?(Dalli)
+            ObjectSpace.each_object(Dalli::Client) do |client|
+                client.close
+            end
+        end
+    end
+
+    after_fork do |server, worker|
+        if defined?(ActiveRecord::Base)
+            ActiveRecord::Base.establish_connection(
+                YAML::load_file("config/database.yml")[ENV["RACK_ENV"]]
+            )
+        end
+    end
+
+### Graceful restarts
+
+In production, it is advisable to set up Unicorn to restart gracefully, so that it will reload the application in a new Unicorn master process while the old one finishes its requests. This is done by sending the Unicorn master process a `USR2` signal, which will start up a new, parallell master process, and then sending the old master a `QUIT` signal to have it exit after finishing its current requests.
+
+This process can be streamlined by configuring Unicorn to automatically send the QUIT signal to any old masters when it starts up - and as an added bonus, if you're using application preloading (see above), the old master will continue processing requests if the new Unicorn master fails to start for any reason. This is accomplished by adding the following code in the Unicorn config:
+
+    before_fork do |server, worker|
+        oldpid = Integer(File.read("/var/run/unicorn/checkpoint.pid.oldbin")) rescue nil
+        if oldpid && oldpid != Process.pid
+            begin
+                Process.kill("QUIT", oldpid)
+            rescue Errno::ENOENT, Errno::ESRCH
+            end
+        end
+    end
+
+With this in place, robust and graceful restarts of Unicorn can be performed simply by sending a `USR2` signal to the master:
+
+    $ kill -s USR2 $(cat /var/run/unicorn/checkpoint.pid)
