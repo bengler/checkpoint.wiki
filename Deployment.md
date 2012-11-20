@@ -11,3 +11,50 @@ The following components are used:
 * [HAProxy](http://haproxy.1wt.eu/): load-balances requests to multiple servers, and routes requests to the proper application
 * [PostgreSQL](http://www.postgresql.org/): database backend
 * [Memcached](http://memcached.org/): data cache
+
+## PostgreSQL
+
+Install and configure PostgreSQL as appropriate for your operating system and server. Make sure to do some basic [performance tuning](http://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server) - in particular, examine the settings for `shared_mem`, `work_mem`, `effective_cache_size`, `effective_io_concurrency`, and `checkpoint_segments`.
+
+PostgreSQL can run on the same server as the application, or on a dedicated server. For reliability it is recommended to use multiple database servers in a master/slave setup, although Checkpoint can currently only use a single server for queries (ie. it cannot spread its work load across multiple database servers).
+
+PostgreSQL uses the special `template1` database as a template for subsequent databases. Make sure it uses `UTF8` encoding and `en_US.UTF-8` collation so that any databases you create will inherit the proper settings:
+
+```
+$ psql -l
+                              List of databases
+      Name      |   Owner   | Encoding | Collate     | Ctype | Access privileges 
+----------------+-----------+----------+-------------+-------+------------------------
+ postgres       | postgres  | UTF8     | en_US.UTF-8 | UTF-8 | 
+ template0      | postgres  | UTF8     | en_US.UTF-8 | UTF-8 | =c/postgres           +
+                |           |          |             |       | postgres=CTc/postgres
+ template1      | postgres  | UTF8     | en_US.UTF-8 | UTF-8 | =c/postgres           +
+                |           |          |             |       | postgres=CTc/postgres
+(3 rows)
+```
+
+If the settings of `template1` are incorrect, the easiest way to fix it is to delete the entire PostgreSQL data directory and re-initialize it (the filesystem paths on your system may differ):
+
+```
+$ /etc/init.d/postgresql stop
+$ rm -rf /var/lib/postgresql/9.2
+$ initdb --pgdata /var/lib/postgresql/9.2 --encoding utf8 --locale en_US.UTF-8
+```
+
+Once PostgreSQL is up and running, you need to create a user and database for Checkpoint:
+
+```
+$ createuser --pwprompt checkpoint
+$ createdb --encoding utf8 --locale en_US.UTF-8 --owner checkpoint checkpoint_production
+```
+
+Finally, verify that the user and database is set up correctly:
+
+```
+$ psql --username checkpoint --password --command 'SELECT 1 AS ok' checkpoint_production
+Password for user checkpoint: 
+ ok 
+----
+  1
+(1 row)
+```
