@@ -17,6 +17,10 @@ The following components are used:
 
 Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector from Ruby 2.0 for more efficient memory usage (especially coupled with Unicorn preloading).
 
+Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem must be installed om the system:
+
+    $ gem install bundler
+
 ## PostgreSQL
 
 Install and configure PostgreSQL as appropriate for your setup. Make sure to do some basic [performance tuning](http://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server) - in particular, examine the settings for `shared_mem`, `work_mem`, `effective_cache_size`, `effective_io_concurrency`, and `checkpoint_segments`.
@@ -62,3 +66,20 @@ Finally, verify that the user and database is set up correctly:
 Install and configure Memcached as appropriate for your setup. Make sure it uses a decent amount of memory by setting the -m option.
 
 Checkpoint uses [Dalli](https://github.com/mperham/dalli) as a Memcache client, which supports hashing of keys to multiple servers, and also handles server outages properly. This means that you can set up a cluster of Memcache servers to provide a larger cache space, and only lose part of the cache in case of server downtime.
+
+## Checkpoint
+
+To fetch the source code, run:
+
+    $ git clone https://github.com/bengler/checkpoint.git /srv/checkpoint
+    $ cd /srv/checkpoint
+
+Next, install the gem dependencies using Bundler (the --deployment flag tells Bundler to install the gems for this app separately, under `vendor/bundle/`):
+
+    $ bundle install --deployment
+
+When gems are installed with Bundler, you must make sure that you run any application commands via `bundle exec`, so that it can set up the necessary environment. You should also provide the `RACK_ENV` environment variable, set to `production` for production systems. App commands will typically be prefixed with `RACK_ENV=production bundle exec`.
+
+Finally, set up the database connection info in the file `config/database.yml` (see `config/database-example.yml` for an example), and create the basic database structure by running:
+
+    $ RACK_ENV=production bundle exec rake db:migrate
