@@ -50,7 +50,7 @@ If the settings of `template1` are incorrect, the easiest way to fix it is to de
 Once PostgreSQL is up and running, you need to create a user and database for Checkpoint:
 
     $ createuser --pwprompt checkpoint
-    $ createdb --encoding utf8 --locale en_US.UTF-8 --owner checkpoint checkpoint_production
+    $ createdb --owner checkpoint checkpoint_production
 
 Finally, verify that the user and database is set up correctly:
 
