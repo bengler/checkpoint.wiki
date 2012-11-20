@@ -216,3 +216,27 @@ Nginx performance optimization is a large topic, which we can't hope to cover he
         client_body_temp_path /tmp/nginx;
         client_body_buffer_size 64k;
     }
+
+### HAProxy
+
+HAProxy is used to route requests to the proper application. This means that we can make requests to `/api/checkpoint/` go to Checkpoint, regardless of which site we are on. It can also be used to load-balance request across a cluster of web-servers running Unicorn and Nginx.
+
+Install and configure HAProxy as appropriate for your environment, and then add this bare-bones configuration for Checkpoint:
+
+    defaults
+        mode http
+        option httpclose
+
+    frontend http
+        bind :80
+        acl checkpoint-path path_beg /api/checkpoint/
+        acl checkpoint-domain hdr_reg(host) -i ^checkpoint\.domain\.com(:[0-9]+)?$
+        use_backend checkpoint if checkpoint-path or checkpoint-domain
+
+    backend checkpoint
+        balance roundrobin
+        server web1.domain.com:8000 web1.domain.com:8000
+        option forwardfor
+        reqirep ^Host:\ (\S+).*$ Host:\ checkpoint.domain.com\r\nX-Forwarded-Host:\ \1
+
+This will route any requests to the specific domain `checkpoint.domain.com`, or the path `/api/checkpoint/` on *any* domain, to the Checkpoint application. It also forces the Host: header to contain checkpoint.domain.com, so that Nginx knows which Unicorn application to send it to, but places the original hostname in the `X-Forwarded-Host` header.
