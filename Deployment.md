@@ -217,7 +217,7 @@ Nginx performance optimization is a large topic, which we can't hope to cover he
         client_body_buffer_size 64k;
     }
 
-### HAProxy
+## HAProxy
 
 HAProxy is used to route requests to the proper application. This means that we can make requests to `/api/checkpoint/` go to Checkpoint, regardless of which site we are on. It can also be used to load-balance request across a cluster of web-servers running Unicorn and Nginx.
 
