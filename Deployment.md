@@ -1,6 +1,6 @@
 # Deployment
 
-This document describes deploying/installing Checkpoint on a single server in such a way that it can easily be scaled up to a larger cluster. Installation and configuration is done manually, although in production a configuration management system (such as Puppet or Chef) and a proper deployment system (such as Capistrano) should be used - this is left as an exercise for the reader.
+This document describes deploying/installing Checkpoint on a single server in such a way that it can easily be scaled up to a larger cluster of servers. Installation and configuration is done manually, although in production a configuration management system (such as Puppet or Chef) and a proper deployment system (such as Capistrano) should be used - this is left as an exercise for the reader.
 
 ## Overview
 
@@ -9,13 +9,13 @@ The following components are used:
 * [Ruby](http://www.ruby-lang.org/): the programming language that Checkpoint is written in
 * [PostgreSQL](http://www.postgresql.org/): database backend
 * [Memcached](http://memcached.org/): data cache
-* [Unicorn](http://unicorn.bogomips.org/): Ruby HTTP application server
+* [Unicorn](http://unicorn.bogomips.org/): HTTP application server
 * [Nginx](http://nginx.org/): proxies requests to Unicorn, and serves static assets from the public/ directory
-* [HAProxy](http://haproxy.1wt.eu/): load-balances requests to multiple servers, and routes requests to the proper application
+* [HAProxy](http://haproxy.1wt.eu/): routes requests to the proper application, and optionally load-balances requests across multiple servers
 
 ## Ruby
 
-Checkpoint is written for Ruby 1.9. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector backported from Ruby 2.0 for more efficient memory usage (especially when coupled with Unicorn preloading).
+Checkpoint is written for Ruby 1.9, which should be installed as appropriate for your environment. You may want to patch it with [David Celis' patchset](https://gist.github.com/4060622), which includes significant boot-time and run-time performance improvements, as well as the copy-on-write friendly garbage collector backported from Ruby 2.0 for more efficient memory usage (especially when coupled with Unicorn preloading, as described below).
 
 Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem must be installed on the system:
 
@@ -25,7 +25,7 @@ Checkpoint uses Bundler to manage its runtime dependencies, so the Bundler gem m
 
 Install and configure PostgreSQL as appropriate for your environment. Make sure to do some basic [performance tuning](http://wiki.postgresql.org/wiki/Tuning_Your_PostgreSQL_Server) - in particular, examine the settings for `shared_mem`, `work_mem`, `effective_cache_size`, `effective_io_concurrency`, and `checkpoint_segments`.
 
-PostgreSQL can run on the same server as the application, or on a dedicated server. For reliability it is recommended to use multiple database servers in a master/slave setup, although Checkpoint can currently only use a single server for queries (ie. it cannot spread its work load across multiple database servers).
+PostgreSQL can run on the same server as the application, or on a dedicated server. For redundancy it is recommended to use multiple database servers in a master/slave setup, although Checkpoint can currently only use a single server for queries (ie. it cannot spread its work load across multiple database servers).
 
 PostgreSQL uses the special `template1` database as a template for subsequent databases. Make sure it uses `UTF8` encoding and `en_US.UTF-8` collation so that any databases you create will inherit the proper settings:
 
@@ -78,7 +78,7 @@ Next, install the gem dependencies using Bundler (the --deployment flag tells Bu
 
     $ bundle install --deployment
 
-When gems are installed with Bundler, you must make sure that you run any application commands via `bundle exec`, so that it can set up the necessary environment. You should also provide the `RACK_ENV` environment variable, set to `production` for production systems. App commands will typically be prefixed with `RACK_ENV=production bundle exec`.
+When gems are installed with Bundler, you must make sure to run any application commands via `bundle exec`, so that it can set up the necessary environment. You should also provide the `RACK_ENV` environment variable, set to `production` for production systems. App commands will typically be prefixed with `RACK_ENV=production bundle exec`.
 
 Finally, set up the database connection info in the file `config/database.yml` (see `config/database-example.yml` for an example), and create the basic database structure by running:
 
@@ -162,7 +162,7 @@ With this in place, robust and graceful restarts of Unicorn can be performed sim
 
 ## Nginx
 
-Nginx is used to proxy HTTP requests to the Unicorn socket, as well as serve any static assets. Install it and configure it as appropriate in your environment, then set up the following bare-bones configuration options to handle Checkpoint requests:
+Nginx is used to proxy HTTP requests to the Unicorn socket, as well as serve any static assets. Install it and configure it as appropriate in your environment, then add the following bare-bones configuration to handle Checkpoint requests:
 
     http {
         upstream unicorn_checkpoint.domain.com {
@@ -219,7 +219,7 @@ Nginx performance optimization is a large topic, which we can't hope to cover he
 
 ## HAProxy
 
-HAProxy is used to route requests to the proper application. This means that we can make requests to `/api/checkpoint/` go to Checkpoint, regardless of which site we are on. It can also be used to load-balance request across a cluster of web-servers running Unicorn and Nginx.
+HAProxy is used to route requests to the proper application. This means that we can route requests for `/api/checkpoint/` to Checkpoint, regardless of which site we are on. It can also be used to load-balance request across a cluster of web-servers running Unicorn and Nginx.
 
 Install and configure HAProxy as appropriate for your environment, and then add this bare-bones configuration for Checkpoint:
 
@@ -229,9 +229,12 @@ Install and configure HAProxy as appropriate for your environment, and then add 
 
     frontend http
         bind :80
+
         acl checkpoint-path path_beg /api/checkpoint/
+        use_backend checkpoint if checkpoint-path
+
         acl checkpoint-domain hdr_reg(host) -i ^checkpoint\.domain\.com(:[0-9]+)?$
-        use_backend checkpoint if checkpoint-path or checkpoint-domain
+        use_backend checkpoint if checkpoint-domain
 
     backend checkpoint
         balance roundrobin
@@ -239,4 +242,4 @@ Install and configure HAProxy as appropriate for your environment, and then add 
         option forwardfor
         reqirep ^Host:\ (\S+).*$ Host:\ checkpoint.domain.com\r\nX-Forwarded-Host:\ \1
 
-This will route any requests to the specific domain `checkpoint.domain.com`, or the path `/api/checkpoint/` on *any* domain, to the Checkpoint application. It also forces the Host: header to contain checkpoint.domain.com, so that Nginx knows which Unicorn application to send it to, but places the original hostname in the `X-Forwarded-Host` header.
+This will route any requests to the specific domain `checkpoint.domain.com`, or the path `/api/checkpoint/` on *any* domain, to the Checkpoint application. It also forces the Host: header to `checkpoint.domain.com`, so that Nginx knows which Unicorn application to use, but places the original hostname in the `X-Forwarded-Host` header. It also adds an `X-Forwarded-For` header containing the IP address of the originating client.
