@@ -1,6 +1,8 @@
 # PSM - Pebbles Security Model (Visibility)
 
-This document outlines how PSM defines visibility of objects in the pebblephere. Policies for actions like update, create, delete will be defined at a later date.
+This document outlines how PSM defines visibility of objects in the pebblephere. Policies for actions like update, create, delete is documented here:
+
+https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model-(Actions)
 
 ## General description
 
