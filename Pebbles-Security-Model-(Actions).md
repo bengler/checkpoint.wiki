@@ -57,13 +57,13 @@ Your callback will get the following post:
       "identity": 13
     }
 
-If your callback has an opinion on the matter, it should return a json hash with the "allow" key. To allow the action:
+If your callback has an opinion on the matter, it should return a json hash with the "allowed" key. To allow the action:
 
-   {"allow": true}
+   {"allowed": true}
 
 If the action is not allowed, you must also provide a reason. Like this:
 
-    {"allow": false, "reason": "This is not your document, and you are not a moderator"}
+    {"allowed": false, "reason": "This is not your document, and you are not a moderator"}
 
 If you have no opinion on the matter, you may return an empty hash:
 
