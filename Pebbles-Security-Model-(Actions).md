@@ -59,7 +59,7 @@ Your callback will get the following post:
 
 If your callback has an opinion on the matter, it should return a json hash with the "allowed" key. To allow the action:
 
-   {"allowed": true}
+    {"allowed": true}
 
 If the action is not allowed, you must also provide a reason. Like this:
 
