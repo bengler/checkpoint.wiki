@@ -1,11 +1,11 @@
-# How PSM2 works in the context of Reaktor/Response
-
-## About PSM
+## About this document
 PSM is the Pebbles Security Model. It is documented here:
 
 https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model
 
-PSM covers who gets to view what content. It does not concern itself with Create, Update or Delete. PSM2 extends PSM such that applications may implement custom policies for these action.
+This document covers PSM as it pertains to create, update or delete actions. For document visibility, read this:
+
+https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model-(Visibility)
 
 ## How to be a PSM2 compliant pebble
 
