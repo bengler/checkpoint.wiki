@@ -7,9 +7,9 @@ This document covers PSM as it pertains to create, update or delete actions. For
 
 https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model-(Visibility)
 
-## How to be a PSM2 compliant pebble
+## How to be a PSM compliant action-pebble
 
-The only thing you need to do to be a PSM2 compliant pebble, is to ask Checkpoint every time someone tries to create, update or delete an object. The way to do this is to ask this endpoint for permission:
+The only thing you need to do to be a PSM-compliant pebble when it comes to action, is to ask Checkpoint every time someone tries to create, update or delete an object. The way to do this is to ask this endpoint for permission:
 
     GET /api/checkpoint/v1/callbacks/allowed/:method/:uid
 
@@ -39,7 +39,7 @@ This is all there is to it.
 
 ## How to create custom policies
 
-The goal of PSM2 is to be able to express all kinds of possibly intricate app-specific policies. The way to do this is to implement _policy callbacks_. You do this by implementing an endpoint in your app and register it with checkpoint. If you wanted to implement specific rules for all actions touching the documents in the subtree `apdm.firda`, and your callback was at `http://firda.no/api/my_service/my_psm_callback`, you would register it with checkpoint by issuing the following line in the Checkpoint console:
+The goal of PSM is to be able to express all kinds of possibly intricate app-specific policies. The way to do this is to implement _policy callbacks_. You do this by implementing an endpoint in your app and register it with checkpoint. If you wanted to implement specific rules for all actions touching the documents in the subtree `apdm.firda`, and your callback was at `http://firda.no/api/my_service/my_psm_callback`, you would register it with checkpoint by issuing the following line in the Checkpoint console:
 
     >> Callback.create!(:path => "apdm.firda", :url => "http://firda.no/api/my_service/my_psm_callback")
 
