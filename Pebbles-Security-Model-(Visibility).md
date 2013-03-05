@@ -103,6 +103,8 @@ When querying grove the current access_groups of the current identities is retri
 
 ### Sherlock & Origami
 
+Grove maintains a real time shadow copy of the access data in Checkpoint in order to provide results very fast. This is however complex and brittle. For Sherlock and Origami we opted to retrieve access data from Checkpoint through a cache for every query which turned out to work really well. In the future we might modify Grove to behave in the same way because it is simple and robust.
+
 These Pebbles uses the helper class `Pebblebed::Security::Client` provided in the `pebblebed` gem. Instantiated with a connector with god privileges it provides the method `access_data_for(identity_id)`. This yields an instance of `Pebblebed::Security::AccessData`. This can then be queried for specific paths the user has access to which then can be applied as scopes to the queries used in the service. When e.g. sherlock is asked to retrieve data for the wildcard path `"dna.^organization.unit1.unit2.*"` it will retrieve access_data for the current user and ask the access_data object for a list of relevant subpaths pertaining to the imminent query:
 
     security_client.access_data_for(current_user).relevant_subtrees("dna.^organization.unit1.unit2.*")
