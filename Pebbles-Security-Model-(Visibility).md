@@ -111,9 +111,9 @@ Which will yield an array of strings representing every subpath that this user h
 
 Relevant lines in Sherlock:
 
-https://github.com/bengler/sherlock/blob/master/api/v1/search.rb#L28
-https://github.com/bengler/sherlock/blob/master/lib/sherlock/query.rb#L115
+- https://github.com/bengler/sherlock/blob/master/api/v1/search.rb#L28
+- https://github.com/bengler/sherlock/blob/master/lib/sherlock/query.rb#L115
 
 Relevant lines in Origami:
 
-https://github.com/bengler/origami/blob/master/api/v1.rb#L70
+- https://github.com/bengler/origami/blob/master/api/v1.rb#L70
