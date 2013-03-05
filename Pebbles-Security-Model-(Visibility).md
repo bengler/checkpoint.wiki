@@ -101,12 +101,19 @@ Also when a location is added to grove, the applicable `access_group_locations` 
 
 When querying grove the current access_groups of the current identities is retrieved from checkpoint (with readtrhough caching with memcached with a relatively short TTL (10 minutes)). Then a scope is applied that checks that if the object is restricted, at least one of its locations must be associated with at least one of the groups that the user is in. (And of course: If the user is a god, all this is bypassed anyway)
 
-### Sherlock
+### Sherlock & Origami
 
-Can we do this entirely within elasticsearch by adding a list of access_group_ids to every document? Perhaps!
+These Pebbles uses the helper class `Pebblebed::Security::Client` provided in the `pebblebed` gem. Instantiated with a connector with god privileges it provides the method `access_data_for(identity_id)`. This yields an instance of `Pebblebed::Security::AccessData`. This can then be queried for specific paths the user has access to which then can be applied as scopes to the queries used in the service. When e.g. sherlock is asked to retrieve data for the wildcard path `"dna.^organization.unit1.unit2.*"` it will retrieve access_data for the current user and ask the access_data object for a list of relevant subpaths pertaining to the imminent query:
 
-TBD
+    security_client.access_data_for(current_user).relevant_subtrees("dna.^organization.unit1.unit2.*")
 
-### Origami
+Which will yield an array of strings representing every subpath that this user has restricted access to that could impact the results of a query into this wildcard path. This is used by Sherlock to augment its Elasticsearch query, and by Origami to augment its sql.
 
-TBD
+Relevant lines in Sherlock:
+
+https://github.com/bengler/sherlock/blob/master/api/v1/search.rb#L28
+https://github.com/bengler/sherlock/blob/master/lib/sherlock/query.rb#L115
+
+Relevant lines in Origami:
+
+https://github.com/bengler/origami/blob/master/api/v1.rb#L70
