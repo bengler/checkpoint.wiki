@@ -7,6 +7,8 @@ This document covers PSM as it pertains to create, update or delete actions. For
 
 https://github.com/bengler/checkpoint/wiki/Pebbles-Security-Model-(Visibility)
 
+Actually, you should read that document first either way, as some core concepts are only explained there.
+
 ## How to be a PSM compliant action-pebble
 
 The only thing you need to do to be a PSM-compliant pebble when it comes to action, is to ask Checkpoint every time someone tries to create, update or delete an object. The way to do this is to ask this endpoint for permission:
